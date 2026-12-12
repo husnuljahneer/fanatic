@@ -20,8 +20,13 @@ export function isValidTimezone(timezone) {
 
 export function createDefaultAvailability(timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'Asia/Kolkata') {
   return {
-    timezone: isValidTimezone(timezone) ? timezone : 'Asia/Kolkata',
+    timezone: isValidTimezone(timezone) ? modernTimezone(timezone) : 'Asia/Kolkata',
     durationMinutes: 30,
+    bufferMinutes: 0,
+    minNoticeMinutes: 0,
+    maxPerDay: 0,
+    windowDays: 14,
+    blockedDates: [],
     weekly: WEEKDAYS.map(({ day }) => ({
       day,
       enabled: day <= 5,
@@ -31,17 +36,45 @@ export function createDefaultAvailability(timezone = Intl.DateTimeFormat().resol
   };
 }
 
+export const DURATION_OPTIONS = [15, 30, 45, 60, 90, 120];
+export const BUFFER_OPTIONS = [0, 5, 10, 15, 30, 60];
+export const NOTICE_OPTIONS = [
+  { value: 0, label: 'No minimum' },
+  { value: 60, label: '1 hour' },
+  { value: 180, label: '3 hours' },
+  { value: 720, label: '12 hours' },
+  { value: 1440, label: '1 day' },
+  { value: 2880, label: '2 days' },
+];
+export const WINDOW_OPTIONS = [7, 14, 30, 60];
+
+const clampInt = (value, min, max, fallback) => {
+  const number = Number(value);
+  return Number.isInteger(number) && number >= min && number <= max ? number : fallback;
+};
+
+const DATE_KEY = /^\d{4}-\d{2}-\d{2}$/;
+
 export function normalizeAvailability(value) {
   const fallback = createDefaultAvailability();
   if (!value || typeof value !== 'object' || Array.isArray(value)) return fallback;
   const weekly = Array.isArray(value.weekly) ? value.weekly : fallback.weekly;
-  const durationMinutes = [15, 30, 45, 60].includes(Number(value.durationMinutes))
+  const durationMinutes = DURATION_OPTIONS.includes(Number(value.durationMinutes))
     ? Number(value.durationMinutes)
     : fallback.durationMinutes;
 
   return {
-    timezone: isValidTimezone(value.timezone) ? value.timezone : fallback.timezone,
+    // Keep a partially typed or invalid timezone as-is so the editor never snaps it back;
+    // validation reports it instead.
+    timezone: typeof value.timezone === 'string' ? value.timezone : fallback.timezone,
     durationMinutes,
+    bufferMinutes: clampInt(value.bufferMinutes, 0, 120, 0),
+    minNoticeMinutes: clampInt(value.minNoticeMinutes, 0, 20160, 0),
+    maxPerDay: clampInt(value.maxPerDay, 0, 50, 0),
+    windowDays: clampInt(value.windowDays, 1, 60, 14),
+    blockedDates: Array.isArray(value.blockedDates)
+      ? [...new Set(value.blockedDates.filter((date) => typeof date === 'string' && DATE_KEY.test(date)))].sort().slice(0, 100)
+      : [],
     weekly: WEEKDAYS.map(({ day }) => {
       const saved = weekly.find((entry) => entry && typeof entry === 'object' && Number(entry.day) === day);
       return saved ? {
@@ -55,8 +88,8 @@ export function normalizeAvailability(value) {
 }
 
 export function validateAvailability(value) {
-  if (!isValidTimezone(value?.timezone)) return 'Enter a valid timezone, such as Asia/Kolkata.';
-  if (![15, 30, 45, 60].includes(Number(value?.durationMinutes))) return 'Choose an appointment duration.';
+  if (!isValidTimezone(value?.timezone)) return 'Choose a valid timezone for your calendar, such as Asia/Kolkata.';
+  if (!DURATION_OPTIONS.includes(Number(value?.durationMinutes))) return 'Choose an appointment duration.';
   const enabledDays = Array.isArray(value.weekly) ? value.weekly.filter((day) => day && typeof day === 'object' && day.enabled) : [];
   if (enabledDays.length === 0) return 'Choose at least one day for appointments.';
 
@@ -67,6 +100,33 @@ export function validateAvailability(value) {
   }
 
   return '';
+}
+
+// ICU (Chrome) still reports some legacy zone names; prefer the current IANA names.
+// Both spellings are valid in Postgres, so this only affects what creators see.
+const MODERN_ZONE_NAMES = { 'Asia/Calcutta': 'Asia/Kolkata', 'Asia/Katmandu': 'Asia/Kathmandu', 'Asia/Saigon': 'Asia/Ho_Chi_Minh', 'Asia/Rangoon': 'Asia/Yangon' };
+export const modernTimezone = (zone) => MODERN_ZONE_NAMES[zone] || zone;
+
+// IANA zones for pickers. Falls back to a short list on browsers without supportedValuesOf.
+export function listTimezones() {
+  try {
+    const zones = Intl.supportedValuesOf('timeZone');
+    if (Array.isArray(zones) && zones.length) {
+      const modern = [...new Set(zones.map(modernTimezone))].sort();
+      return modern.includes('UTC') ? modern : ['UTC', ...modern];
+    }
+  } catch {
+    // ignore
+  }
+  return ['Asia/Kolkata', 'Asia/Dubai', 'Asia/Singapore', 'Europe/London', 'Europe/Berlin', 'America/New_York', 'America/Los_Angeles', 'Australia/Sydney', 'UTC'];
+}
+
+export function getBrowserTimezone() {
+  try {
+    return modernTimezone(Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC');
+  } catch {
+    return 'UTC';
+  }
 }
 
 export function getCalendarDateKeys(timezone, count = 14, now = new Date()) {

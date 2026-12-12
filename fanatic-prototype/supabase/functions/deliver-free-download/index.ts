@@ -22,6 +22,34 @@ Deno.serve(async (request: Request) => {
     return respond(400, { error: "The download request is invalid." });
   }
 
+  // Download again from a signup's manage link (/m/<token>), which the download email points to.
+  // The token is the lead's 256-bit manage token; the file must still be a free or signup download.
+  if (typeof payload.token === "string") {
+    if (!/^[0-9a-f]{64}$/.test(payload.token)) return respond(400, { error: "This link isn't valid." });
+    const url = Deno.env.get("SUPABASE_URL");
+    const key = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+    if (!url || !key) return respond(500, { error: "Download delivery is not configured." });
+    const service = createClient(url, key, { auth: { autoRefreshToken: false, persistSession: false } });
+    const { data: lead, error: leadError } = await service.from("creator_leads")
+      .select("creator_id, block_id").eq("manage_token", payload.token).maybeSingle();
+    if (leadError) return respond(500, { error: "Could not check this download. Please try again." });
+    if (!lead) return respond(404, { error: "This link isn't valid." });
+    const { data: store, error: storeError } = await service.from("creator_storefronts")
+      .select("published_blocks").eq("id", lead.creator_id).eq("published", true).maybeSingle();
+    if (storeError) return respond(500, { error: "Could not check this download. Please try again." });
+    const item = (Array.isArray(store?.published_blocks) ? store.published_blocks : [])
+      .find((entry: Record<string, unknown>) => entry.id === lead.block_id);
+    const path = typeof item?.filePath === "string" ? item.filePath : "";
+    if (!item || item.type !== "download" || item.active !== true || !["lead", "free"].includes(String(item.access))
+      || !path.startsWith(`${lead.creator_id}/`) || path.split("/").length !== 2 || path.includes("..")) {
+      return respond(404, { error: "This download is no longer available." });
+    }
+    const { data: signed, error: signError } = await service.storage.from("creator-downloads")
+      .createSignedUrl(path, 60, { download: (typeof item.fileName === "string" ? item.fileName.replace(/[\r\n"]/g, "").slice(0, 180) : "") || "download" });
+    if (signError || !signed?.signedUrl) return respond(500, { error: "Could not prepare this file. Please try again." });
+    return respond(200, { signedUrl: signed.signedUrl, manageToken: payload.token });
+  }
+
   const handle = typeof payload.handle === "string" ? payload.handle.toLowerCase().trim() : "";
   const blockId = typeof payload.blockId === "string" ? payload.blockId.trim() : "";
   const name = typeof payload.name === "string" ? payload.name.trim() : "";
@@ -58,7 +86,7 @@ Deno.serve(async (request: Request) => {
   }
 
   if (block.access === "paid") {
-    return respond(409, { error: "Paid downloads are not available yet." });
+    return respond(409, { error: "This download is paid. Use checkout to buy it." });
   }
   if (block.access !== "free" && block.access !== "lead") {
     return respond(400, { error: "This download has invalid access settings." });
@@ -72,12 +100,13 @@ Deno.serve(async (request: Request) => {
     return respond(404, { error: "The creator has not attached a valid file." });
   }
 
+  let manageToken = "";
   if (block.access === "lead") {
     if (name.length < 1 || name.length > 100 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) {
       return respond(400, { error: "Enter your name and a valid email address to get this resource." });
     }
 
-    const { error: leadError } = await admin.rpc("capture_creator_lead", {
+    const { data: lead, error: leadError } = await admin.rpc("capture_creator_lead", {
       p_storefront_handle: handle,
       p_block_id: blockId,
       p_customer_name: name,
@@ -85,7 +114,13 @@ Deno.serve(async (request: Request) => {
       p_marketing_consent: payload.marketingConsent === true,
       p_source: source,
     });
-    if (leadError) return respond(400, { error: leadError.message || "Could not save your signup. Please try again." });
+    if (leadError) {
+      // Only intentional exceptions (P0001) carry visitor-facing text.
+      if (leadError.code === "P0001") return respond(400, { error: leadError.message });
+      console.error("capture_creator_lead failed", leadError.code);
+      return respond(500, { error: "Could not save your signup. Please try again." });
+    }
+    manageToken = (Array.isArray(lead) ? lead[0]?.manage_token : lead?.manage_token) ?? "";
   }
 
   const { data: signedFile, error: signedFileError } = await admin.storage
@@ -100,7 +135,8 @@ Deno.serve(async (request: Request) => {
     p_block_id: blockId,
     p_source: source,
   });
-  if (analyticsError) return respond(500, { error: "The download could not be completed. Please try again." });
+  // Analytics must never block delivery.
+  if (analyticsError) console.error("record_creator_download_event failed", analyticsError.code);
 
-  return respond(200, { signedUrl: signedFile.signedUrl });
+  return respond(200, { signedUrl: signedFile.signedUrl, manageToken });
 });

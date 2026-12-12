@@ -92,7 +92,10 @@ test('keeps ecommerce product links out of the creator content picker', () => {
 test('validates booking availability and external paid offer links before publish', () => {
   assert.match(validateCreatorPage([{ type: 'booking', active: true, title: 'Book a call', url: '' }], []), /valid timezone/);
   assert.equal(validateCreatorPage([{ type: 'booking', active: true, title: 'Book a call', availability: createDefaultAvailability() }], []), '');
-  assert.match(validateCreatorPage([{ type: 'booking', active: true, access: 'paid', availability: createDefaultAvailability() }], []), /checkout is connected/);
+  // Paid bookings are sold natively: they need active payouts and a price.
+  assert.match(validateCreatorPage([{ type: 'booking', active: true, access: 'paid', availability: createDefaultAvailability() }], []), /Connect payouts/);
+  assert.match(validateCreatorPage([{ type: 'booking', active: true, access: 'paid', availability: createDefaultAvailability() }], [], { payoutsActive: true }), /price of at least/);
+  assert.equal(validateCreatorPage([{ type: 'booking', active: true, access: 'paid', price: '999', availability: createDefaultAvailability() }], [], { payoutsActive: true }), '');
   assert.match(validateCreatorPage([{ type: 'podcast', active: true, access: 'paid', url: 'https://example.com/access', price: '' }], []), /price in INR/);
   assert.equal(validateCreatorPage([{ type: 'podcast', active: true, access: 'paid', url: 'https://example.com/access', price: '499' }], []), '');
   assert.equal(validateCreatorPage([{ type: 'image', active: true, title: 'Gallery', imageUrl: 'https://images.example.com/photo.jpg' }], []), '');
@@ -115,7 +118,9 @@ test('requires a valid uploaded file and signup mode for downloadable content', 
   };
   assert.equal(validateCreatorPage([file], []), '');
   assert.match(validateCreatorPage([{ ...file, filePath: '../guide.pdf' }], []), /uploaded file/);
-  assert.match(validateCreatorPage([{ ...file, access: 'paid' }], []), /Paid downloads/);
+  assert.match(validateCreatorPage([{ ...file, access: 'paid', price: '199' }], []), /Connect payouts/);
+  assert.equal(validateCreatorPage([{ ...file, access: 'paid', price: '199' }], [], { payoutsActive: true }), '');
+  assert.match(validateCreatorPage([{ ...file, access: 'gift' }], []), /free, require an email signup, or be paid/);
 });
 
 test('validates webinar details and removes meeting URLs from published blocks', () => {
@@ -131,7 +136,9 @@ test('validates webinar details and removes meeting URLs from published blocks',
   };
   assert.equal(validateCreatorPage([webinar], []), '');
   assert.match(validateCreatorPage([{ ...webinar, capacity: 501 }], []), /capacity between 1 and 500/);
-  assert.match(validateCreatorPage([{ ...webinar, startsAt: '2020-01-01T00:00:00.000Z' }], []), /in the future/);
+  // Past sessions remain publishable (shown as ended, with the replay if set).
+  assert.equal(validateCreatorPage([{ ...webinar, startsAt: '2020-01-01T00:00:00.000Z' }], []), '');
+  assert.match(validateCreatorPage([{ ...webinar, startsAt: '' }], []), /start time/);
   assert.deepEqual(sanitizePublishedBlocks([webinar]), [{
     type: 'webinar',
     id: 'session-1',
@@ -159,4 +166,17 @@ test('converts webinar local times using its selected timezone and rejects DST g
   assert.equal(formatDateTimeInput(startsAt, 'Asia/Kolkata'), '2026-03-01T10:30');
   assert.equal(dateTimeInputToISOString('2026-03-08T02:30', 'America/New_York'), '');
   assert.equal(dateTimeInputToISOString('2026-03-08T03:30', 'America/New_York'), '2026-03-08T07:30:00.000Z');
+});
+
+test('slugifies handles and keeps hyphens while typing', async () => {
+  const { slugify, sanitizeSlugInput, HANDLE_PATTERN } = await import('../src/storefront.js');
+  assert.equal(slugify('Fanatic Test'), 'fanatic-test');
+  assert.equal(slugify('  --Maya   Sen!!-- '), 'maya-sen');
+  assert.equal(slugify('a'.repeat(29) + '-b'), 'a'.repeat(29), 'truncation never leaves a trailing hyphen');
+  assert.equal(slugify('summer-guide-' + 'x'.repeat(60), 50).length, 50);
+  assert.equal(sanitizeSlugInput('fanatic-'), 'fanatic-', 'trailing hyphen survives typing');
+  assert.equal(sanitizeSlugInput('Fanatic--Test 1212'), 'fanatic-test-1212');
+  assert.equal(sanitizeSlugInput('-lead'), 'lead');
+  assert.ok(HANDLE_PATTERN.test(slugify(sanitizeSlugInput('fanatic-test-'))));
+  assert.ok(!HANDLE_PATTERN.test('ab'));
 });

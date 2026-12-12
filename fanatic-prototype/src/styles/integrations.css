@@ -1,0 +1,75 @@
+/* Integrations: Google Calendar, Instagram AutoDM, AI design assistant. Tokens only. */
+
+.integrations-page { display: grid; gap: 14px; }
+.integration-title { display: flex; align-items: center; gap: 8px; }
+.integration-title .integration-mark { display: grid; flex: none; place-items: center; width: 28px; height: 28px; border: 1px solid var(--line); border-radius: 50%; background: var(--surface-2); color: var(--ink); }
+
+.integration-status { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.integration-status b { font-size: 14px; font-weight: 600; }
+.integration-pill { display: inline-flex; align-items: center; gap: 5px; min-height: 22px; padding: 0 9px; border-radius: 999px; background: var(--surface-3); color: var(--ink-2); font-size: 12px; font-weight: 550; }
+.integration-pill.is-on { background: var(--success-soft); color: var(--success); }
+.integration-pill.is-warn { background: var(--warning-soft); color: var(--warning); }
+.integration-pill.is-off { background: var(--surface-3); color: var(--muted); }
+.integration-meta { color: var(--muted); font-size: 12.5px; line-height: 1.45; }
+.integration-off { display: grid; gap: 4px; padding: 14px 16px; border: 1px dashed var(--line-2); border-radius: var(--radius); background: var(--surface-2); }
+.integration-off b { font-size: 13.5px; font-weight: 600; }
+.integration-off span { color: var(--muted); font-size: 12.5px; line-height: 1.45; }
+.integration-list { display: grid; gap: 6px; margin: 0; padding-left: 18px; color: var(--ink-2); font-size: 13px; line-height: 1.5; }
+
+/* AutoDM */
+.autodm-page { display: grid; gap: 14px; }
+.autodm-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.autodm-stat { display: grid; gap: 2px; padding: 14px 16px; border-radius: var(--radius-lg); background: var(--surface); box-shadow: var(--shadow-xs); }
+.autodm-stat span { color: var(--muted); font-size: 12px; font-weight: 500; }
+.autodm-stat strong { font-size: 20px; font-weight: 600; letter-spacing: -0.01em; }
+.autodm-rules { display: grid; gap: 10px; }
+.autodm-rule { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 10px 16px; padding: 16px 18px; border-radius: 20px; background: var(--surface); box-shadow: var(--shadow-xs); }
+.autodm-rule.is-off { opacity: .72; }
+.autodm-rule-main { display: grid; gap: 6px; min-width: 0; }
+.autodm-rule-main b { font-size: 14px; font-weight: 600; }
+.autodm-rule-main p { overflow: hidden; color: var(--ink-2); font-size: 13px; line-height: 1.45; text-overflow: ellipsis; white-space: pre-line; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.autodm-keywords { display: flex; flex-wrap: wrap; gap: 5px; }
+.autodm-keywords span { padding: 2px 8px; border-radius: 999px; background: var(--accent-soft); color: var(--accent-ink); font-size: 12px; font-weight: 550; }
+.autodm-rule-side { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; }
+.autodm-rule-counts { grid-column: 1 / -1; color: var(--muted); font-size: 12px; }
+.autodm-rule-counts .is-bad { color: var(--danger); }
+.autodm-form { display: grid; gap: 14px; }
+.autodm-form textarea { resize: vertical; }
+.autodm-form-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.autodm-switch-row { display: flex; align-items: center; gap: 10px; font-size: 13.5px; font-weight: 500; }
+.autodm-counter { justify-self: end; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.autodm-activity { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.autodm-activity li { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 13px; }
+.autodm-activity li:last-child { border-bottom: 0; }
+.autodm-activity small { color: var(--muted); font-size: 12px; }
+
+/* AI design assistant (sits at the top of Design > Style) */
+.ai-assistant { display: grid; gap: 10px; }
+.ai-assistant-head { display: flex; align-items: center; gap: 8px; }
+.ai-assistant-head h3 { font-size: 14px; font-weight: 600; }
+.ai-assistant-head svg { color: var(--accent); }
+.ai-assistant form { display: grid; gap: 8px; }
+.ai-assistant textarea { min-height: 64px; resize: vertical; }
+.ai-assistant-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.ai-assistant-chips button { min-height: 28px; padding: 0 11px; border: 1px solid var(--line-2); border-radius: 999px; background: var(--surface); color: var(--ink-2); font-size: 12.5px; font-weight: 550; }
+.ai-assistant-chips button:hover:not(:disabled) { border-color: var(--ink-2); color: var(--ink); }
+.ai-assistant-chips button:disabled { opacity: .5; }
+.ai-assistant-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.ai-assistant-result { display: grid; gap: 10px; padding: 12px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface-2); }
+.ai-assistant-result p { color: var(--ink); font-size: 13px; line-height: 1.5; }
+.ai-swatches { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 8px; }
+.ai-swatch { display: grid; gap: 6px; padding: 10px; border: 1px solid var(--line); border-radius: var(--radius-sm); }
+.ai-swatch small { font-size: 11px; font-weight: 600; letter-spacing: .02em; text-transform: uppercase; opacity: .75; }
+.ai-swatch-chips { display: flex; gap: 4px; }
+.ai-swatch-chips i { width: 18px; height: 18px; border: 1px solid rgb(0 0 0 / .12); border-radius: 50%; }
+.ai-swatch-sample { display: inline-flex; align-items: center; justify-content: center; min-height: 24px; padding: 0 10px; font-size: 12px; font-weight: 600; }
+.ai-swatches > svg { color: var(--muted); }
+.ai-changes { display: flex; flex-wrap: wrap; gap: 5px; }
+.ai-changes span { padding: 2px 8px; border-radius: 999px; background: var(--surface-3); color: var(--ink-2); font-size: 11.5px; font-weight: 550; }
+
+@media (max-width: 760px) {
+  .autodm-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .autodm-form-row { grid-template-columns: minmax(0, 1fr); }
+  .autodm-rule { grid-template-columns: minmax(0, 1fr); }
+  .autodm-rule-side { justify-content: flex-start; }
+}

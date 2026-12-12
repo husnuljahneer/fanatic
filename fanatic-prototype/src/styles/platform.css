@@ -1,0 +1,77 @@
+/* Platform agent: studio styles for the QR card, custom domain and pixel panels, and the
+   media kit editor. Tokens only (see AGENTS.md). Imported by src/growth-views.jsx. */
+
+/* ---------------------------------------------------------------- QR card */
+.qr-card-body { display: grid; grid-template-columns: minmax(0, 200px) minmax(0, 1fr); gap: 18px; align-items: start; }
+.qr-card.is-compact .qr-card-body { grid-template-columns: minmax(0, 140px) minmax(0, 1fr); gap: 14px; }
+.qr-preview { display: grid; place-items: center; aspect-ratio: 1; padding: 8px; border: 1px solid var(--line); border-radius: 14px; background: #fff; }
+.qr-preview svg { display: block; width: 100%; height: auto; }
+.qr-placeholder { color: var(--muted); font-size: 12.5px; text-align: center; }
+.qr-options { display: grid; align-content: start; gap: 12px; min-width: 0; }
+.qr-url { overflow: hidden; color: var(--ink); font-size: 13px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.qr-colors { display: flex; flex-wrap: wrap; gap: 8px; }
+.qr-colors label {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 32px; padding: 0 12px 0 6px;
+  position: relative; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); cursor: pointer; font-weight: 500;
+}
+.qr-colors label.is-selected { border-color: var(--ink); box-shadow: 0 0 0 1px var(--ink); }
+.qr-colors label:focus-within { box-shadow: var(--ring); }
+.qr-colors input { position: absolute; opacity: 0; pointer-events: none; }
+.qr-swatch { width: 20px; height: 20px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgb(0 0 0 / .12); }
+.qr-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.qr-actions .ghost { gap: 6px; }
+.qr-dialog { position: relative; width: min(560px, 100%); }
+.qr-dialog .qr-card { padding-top: 22px; box-shadow: var(--shadow-lg, 0 20px 60px rgb(0 0 0 / .25)); }
+.qr-dialog .modal-close { z-index: 1; }
+.qr-dialog .card-head { padding-right: 40px; }
+@media (max-width: 560px) {
+  .qr-card-body, .qr-card.is-compact .qr-card-body { grid-template-columns: 1fr; }
+  .qr-preview { max-width: 240px; }
+}
+
+/* ---------------------------------------------------------------- custom domain */
+.domain-status { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.domain-status b { font-size: 15px; font-weight: 600; word-break: break-all; }
+.dns-records { display: grid; overflow: hidden; border: 1px solid var(--line); border-radius: 12px; }
+.dns-record { display: grid; grid-template-columns: 96px minmax(0, 1fr) minmax(0, 1.3fr); gap: 10px; align-items: center; padding: 10px 12px; border-top: 1px solid var(--line); font-size: 13px; }
+.dns-record:first-child { border-top: 0; }
+.dns-record.is-head { padding-block: 8px; background: var(--surface-2); color: var(--muted); font-size: 12px; font-weight: 600; }
+.dns-value { display: flex; align-items: center; gap: 4px; min-width: 0; }
+.dns-value code { overflow: hidden; padding: 3px 6px; border-radius: 6px; background: var(--surface-2); font-family: var(--font-mono); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+.dns-value .icon-button { flex: none; width: 28px; height: 28px; }
+@media (max-width: 720px) {
+  .dns-record { grid-template-columns: 1fr; gap: 6px; }
+  .dns-record.is-head { display: none; }
+}
+
+/* ---------------------------------------------------------------- pixels */
+.pixel-facts { display: grid; gap: 6px; margin: 0; padding: 12px 14px 12px 30px; border-radius: 12px; background: var(--surface-2); color: var(--muted); font-size: 12.5px; line-height: 1.5; }
+
+/* ---------------------------------------------------------------- media kit editor */
+.media-kit-editor { display: grid; gap: 16px; }
+.media-kit-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 320px); gap: 16px; align-items: start; }
+.media-kit-form { display: grid; gap: 16px; min-width: 0; }
+.media-kit-side { position: sticky; top: 16px; display: grid; gap: 16px; }
+.kit-platforms { display: grid; gap: 8px; }
+.kit-platform { display: grid; grid-template-columns: 120px minmax(0, 140px) minmax(0, 1fr); gap: 8px; align-items: center; }
+.kit-platform-name { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; }
+.kit-as-of { max-width: 220px; }
+.kit-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 160px) auto; gap: 8px 10px; align-items: end; padding: 12px; border-radius: 14px; background: var(--surface-2); }
+.kit-row .kit-row-wide { grid-column: 1 / 3; }
+.kit-row .icon-button { grid-column: 3; grid-row: 1; align-self: start; }
+.kit-contact { display: flex; flex-wrap: wrap; gap: 8px 18px; }
+.kit-errors { margin: 0; padding-left: 28px; }
+.kit-link { overflow-wrap: anywhere; }
+.media-kit-side .settings-actions .publish, .media-kit-side .settings-actions .ghost { flex: 1 1 auto; }
+@media (max-width: 960px) {
+  .media-kit-grid { grid-template-columns: 1fr; }
+  .media-kit-side { position: static; }
+}
+@media (max-width: 560px) {
+  .kit-platform { grid-template-columns: 1fr 1fr; }
+  .kit-platform-name { grid-column: 1 / -1; }
+  .kit-row { grid-template-columns: 1fr auto; }
+  .kit-row > label { grid-column: 1; }
+  .kit-row .kit-row-wide { grid-column: 1; }
+  .kit-row .icon-button { grid-column: 2; }
+}
